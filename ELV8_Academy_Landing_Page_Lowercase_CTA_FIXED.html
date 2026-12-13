@@ -1093,6 +1093,9 @@ a:focus-visible,button:focus-visible{outline:2px solid var(--lime);outline-offse
 // ========================================================
 function openEnrollModal(e) {
   if (e && e.preventDefault) e.preventDefault();
+  try {
+    sessionStorage.setItem('elv8_enroll_popup_shown', '1');
+  } catch (err) { /* ignore storage errors */ }
   const modal = document.getElementById('enrollModal');
   if (modal) {
     modal.classList.add('active');
@@ -1106,6 +1109,9 @@ function openEnrollModal(e) {
 }
 
 function closeEnrollModal() {
+  try {
+    sessionStorage.setItem('elv8_enroll_popup_shown', '1');
+  } catch (err) { /* ignore storage errors */ }
   const modal = document.getElementById('enrollModal');
   if (modal) {
     modal.classList.remove('active');
@@ -1468,6 +1474,38 @@ function handleUrlHash() {
 }
 window.addEventListener('load', handleUrlHash);
 window.addEventListener('hashchange', handleUrlHash);
+
+// Auto-open the enrollment popup 3 seconds after a visitor arrives (once per session)
+(function scheduleAutoEnrollPopup() {
+  const STORAGE_KEY = 'elv8_enroll_popup_shown';
+  let alreadyShown = false;
+  try {
+    alreadyShown = sessionStorage.getItem(STORAGE_KEY) === '1';
+  } catch (err) {
+    alreadyShown = false;
+  }
+  if (alreadyShown) return;
+
+  setTimeout(function () {
+    let shownNow = false;
+    try {
+      shownNow = sessionStorage.getItem(STORAGE_KEY) === '1';
+    } catch (err) {
+      shownNow = false;
+    }
+    if (shownNow) return;
+
+    const modal = document.getElementById('enrollModal');
+    if (!modal || modal.classList.contains('active')) return;
+
+    const activeEl = document.activeElement;
+    if (activeEl && activeEl.closest && activeEl.closest('#enquiryForm')) return;
+
+    if (typeof openEnrollModal === 'function') {
+      openEnrollModal();
+    }
+  }, 3000);
+})();
 </script>
 </body>
 </html>
